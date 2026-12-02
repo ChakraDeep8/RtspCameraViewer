@@ -56,8 +56,16 @@ namespace RtspCameraViewer.Services
         {
             var found = IsSpreadsheet(path) ? ReadSpreadsheet(path) : ReadText(path);
 
-            // Same stream listed twice in one file adds nothing; keep the first, which is the one
-            // whose surrounding comment the name was taken from.
+            return DistinctUrls(found);
+        }
+
+        /// <summary>Finds every RTSP URL in pasted text, using the same naming rules as text files.</summary>
+        public static List<DiscoveredCamera> ReadPastedText(string text) =>
+            DistinctUrls(ReadTextLines((text ?? "").Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None)));
+
+        private static List<DiscoveredCamera> DistinctUrls(List<DiscoveredCamera> found)
+        {
+            // Keep the first occurrence so its surrounding text supplies the name.
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             return found.Where(c => seen.Add(c.Url)).ToList();
         }
@@ -68,8 +76,13 @@ namespace RtspCameraViewer.Services
 
         private static List<DiscoveredCamera> ReadText(string path)
         {
-            var results = new List<DiscoveredCamera>();
             var lines = File.ReadAllLines(path, DetectEncoding(path));
+            return ReadTextLines(lines);
+        }
+
+        private static List<DiscoveredCamera> ReadTextLines(string[] lines)
+        {
+            var results = new List<DiscoveredCamera>();
 
             // The last comment seen, kept until a URL consumes it. In a .env the camera's real
             // name is almost always the comment sitting above the entry:

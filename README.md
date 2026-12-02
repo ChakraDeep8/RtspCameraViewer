@@ -126,8 +126,9 @@ rtsp://192.168.1.64:554/Streaming/Channels/101
 Credentials can go in the **Username / Password** fields instead of the URL. The **Camera class**
 box groups the camera — pick an existing class or type a new name to start one.
 
-Have a list already? **Add Camera → Upload…** reads any file with `rtsp://` addresses in it and
-imports them all into a class you choose.
+Have a list already? **Add Camera → Import…** lets you paste mixed notes and RTSP links, or read
+them from a file. It finds each `rtsp://` or `rtsps://` address automatically. Review the names,
+untick any you do not want, and choose a class before adding the cameras.
 
 ---
 

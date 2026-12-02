@@ -39,8 +39,7 @@ namespace RtspCameraViewer.Views
     }
 
     /// <summary>
-    /// Reads RTSP URLs out of a file the user already has — a DVR's .env, an installer's text or
-    /// CSV list, a spreadsheet — and adds them as cameras, all into one class.
+    /// Reads RTSP URLs out of pasted text or a file and adds them as cameras, all into one class.
     ///
     /// Everything is previewed and editable before anything is added: the file can only ever be
     /// a guess at what the cameras are called, so the names it produces are a starting point
@@ -69,8 +68,17 @@ namespace RtspCameraViewer.Views
         }
 
         // =====================================================================
-        // Picking a file
+        // Finding cameras
         // =====================================================================
+
+        private void PastedTextBox_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
+        {
+            if (!IsLoaded) return;
+            FilePathBox.Text = "";
+            HideError();
+            var found = RtspFileImporter.ReadPastedText(PastedTextBox.Text);
+            PopulatePreview(found);
+        }
 
         private void Browse_Click(object sender, RoutedEventArgs e)
         {
@@ -96,7 +104,6 @@ namespace RtspCameraViewer.Views
         {
             FilePathBox.Text = path;
             HideError();
-            _rows.Clear();
 
             List<DiscoveredCamera> found;
             try
@@ -105,20 +112,25 @@ namespace RtspCameraViewer.Views
             }
             catch (Exception ex)
             {
+                _rows.Clear();
                 ShowError($"Could not read this file.\n\n{ex.Message}");
                 UpdateSummary(0);
                 return;
             }
 
+            PopulatePreview(found);
             if (found.Count == 0)
             {
                 ShowError($"No rtsp:// addresses found in {Path.GetFileName(path)}.");
-                UpdateSummary(0);
-                return;
             }
+        }
+
+        private void PopulatePreview(List<DiscoveredCamera> found)
+        {
+            _rows.Clear();
 
             // A URL already in the list is shown but unticked rather than hidden: silently
-            // dropping it looks like the file was misread.
+            // dropping it looks like the source was misread.
             var known = new HashSet<string>(_existingCameras.Select(c => c.Url), StringComparer.OrdinalIgnoreCase);
 
             foreach (var c in found)

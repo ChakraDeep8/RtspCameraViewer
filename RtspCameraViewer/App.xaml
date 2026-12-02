@@ -388,7 +388,8 @@
                                         BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"/>
                                 <ScrollViewer x:Name="PART_ContentHost" Focusable="False" Margin="{TemplateBinding Padding}"
                                               VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                              HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                                              HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                              VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"/>
                                 <Border x:Name="Underline" Height="1" VerticalAlignment="Bottom" Margin="1,0"
                                         CornerRadius="0,0,4,4" Background="{StaticResource ControlStrongStroke}"/>
                             </Grid>
