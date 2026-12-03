@@ -14,7 +14,7 @@ namespace RtspCameraViewer.Models
         public string Name { get; set; } = "Camera";
 
         /// <summary>
-        /// RTSP URL WITHOUT embedded credentials, e.g. rtsp://192.168.1.10:554/stream1
+        /// RTSP URL without embedded credentials, or a public YouTube video URL.
         /// If the user pastes a URL that already contains user:pass@, it is kept as-is
         /// and Username/Password are left empty.
         /// </summary>
@@ -79,6 +79,9 @@ namespace RtspCameraViewer.Models
         {
             if (string.IsNullOrWhiteSpace(Url))
                 return string.Empty;
+
+            if (VideoSource.IsYouTubeUrl(Url))
+                return Url;
 
             var url = StreamQualityRewriter.Apply(Url, Quality);
 

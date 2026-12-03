@@ -4,7 +4,7 @@
 
 **A wall of live CCTV on one Windows screen — without a DVR client.**
 
-Point it at any RTSP cameras, group them by site, and watch up to 16 at once.
+Point it at RTSP cameras or public YouTube videos, group them by site, and watch up to 16 at once.
 Built for a counter or a back-office monitor that is left running all day.
 
 [![Latest release](https://img.shields.io/github/v/release/ChakraDeep8/RtspCameraViewer?label=download&style=for-the-badge)](https://github.com/ChakraDeep8/RtspCameraViewer/releases/latest)
@@ -21,8 +21,8 @@ Built for a counter or a back-office monitor that is left running all day.
 **[⬇ Download the latest installer](https://github.com/ChakraDeep8/RtspCameraViewer/releases/latest)** and run it.
 
 One click. It installs **per user**, into `%LocalAppData%\Programs\RtspCameraViewer` — so there is
-no UAC prompt, no administrator, and nothing for the person at the counter to approve. .NET and VLC
-are bundled; the machine needs neither installed.
+no UAC prompt, no administrator, and nothing for the person at the counter to approve. .NET, VLC,
+yt-dlp and Deno are bundled; the machine needs none of them installed.
 
 > [!NOTE]
 > The installer is **not code-signed**. On machines with Smart App Control enforcing, Windows may
@@ -30,6 +30,9 @@ are bundled; the machine needs neither installed.
 
 Upgrading keeps everything: cameras, classes, window layouts, picture adjustments. Uninstalling
 leaves your camera list alone.
+
+**New in v1.5.0:** Add public YouTube videos alongside RTSP feeds, including Watch, Shorts, live,
+and short links. Import can find both kinds of links in pasted text or files.
 
 ---
 
@@ -84,9 +87,9 @@ between classes, rename it, or remove it — all from one list.
   mean "change everything at once".
 
 ### Cameras and classes
-- Add cameras one at a time, or **import in bulk** from a file you already have: `.env`, `.txt`,
-  `.csv`, `.tsv`, `.ini`, `.conf`, `.json`, `.yaml`, `.xml`, `.md` or `.xlsx`. Every `rtsp://`
-  address is found and named from the surrounding context.
+- Add RTSP feeds or public YouTube videos one at a time, or **import in bulk** by pasting text or
+  reading a file: `.env`, `.txt`, `.csv`, `.tsv`, `.ini`, `.conf`, `.json`, `.yaml`, `.xml`, `.md`
+  or `.xlsx`. Supported links are found and named from the surrounding context.
 - **Rename** cameras, **move** them between classes, or **remove** them — Settings → Cameras.
   Nothing is written until you press Save.
 - **Stream quality** per class or globally: pull the DVR's main stream or its smaller sub stream.
@@ -123,11 +126,16 @@ Click **➕ Add Camera** and enter a name and URL:
 rtsp://192.168.1.64:554/Streaming/Channels/101
 ```
 
+You can also add a public YouTube video, including `youtube.com/watch`, Shorts, live video links,
+and `youtu.be` links. The viewer resolves the video when playback starts. YouTube needs internet
+access; private, age-restricted and DRM-protected videos may not play. Audio stays muted, as it is
+for camera feeds.
+
 Credentials can go in the **Username / Password** fields instead of the URL. The **Camera class**
 box groups the camera — pick an existing class or type a new name to start one.
 
-Have a list already? **Add Camera → Import…** lets you paste mixed notes and RTSP links, or read
-them from a file. It finds each `rtsp://` or `rtsps://` address automatically. Review the names,
+Have a list already? **Add Camera → Import…** lets you paste mixed notes and video links, or read
+them from a file. It finds RTSP and YouTube video links automatically. Review the names,
 untick any you do not want, and choose a class before adding the cameras.
 
 ---
@@ -142,8 +150,10 @@ flowchart LR
     end
     Disk --> C["Grid<br/><i>N windows, one camera each</i>"]
     C --> D["CameraTile<br/><i>one per window</i>"]
-    D --> E["LibVLC MediaPlayer<br/><i>RTSP over TCP</i>"]
-    E --> F(["📹 Camera / DVR"])
+    D --> E["LibVLC MediaPlayer"]
+    E --> F(["📹 Camera / DVR or YouTube stream"])
+    D --> G["yt-dlp + Deno<br/><i>resolve YouTube URL</i>"]
+    G --> E
 ```
 
 Each window holds one camera and one decoder. The grid stores **which camera sits in which window**
@@ -181,7 +191,7 @@ never overwrites an existing setup.
 
 | | |
 |:--|:--|
-| **To run the installer** | Windows 10 / 11 x64. Nothing else — .NET and VLC are bundled. |
+| **To run the installer** | Windows 10 / 11 x64. Nothing else — playback tools are bundled. |
 | **To build from source** | [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), plus internet access on the first build to restore NuGet packages. |
 | **To build the installer** | [Inno Setup 6](https://jrsoftware.org/isinfo.php) — `winget install --id JRSoftware.InnoSetup` |
 
@@ -209,6 +219,10 @@ dotnet run  --project RtspCameraViewer -c Release
 dotnet publish RtspCameraViewer -c Release -r win-x64 --self-contained true -o publish
 Remove-Item publish\libvlc\win-x86 -Recurse -Force   # 32-bit VLC an x64 build can never load
 ```
+
+The installer build also downloads verified yt-dlp and Deno binaries into `publish\tools`. For
+YouTube playback in a portable folder, run the installer build script first and copy its `publish`
+folder.
 
 </details>
 

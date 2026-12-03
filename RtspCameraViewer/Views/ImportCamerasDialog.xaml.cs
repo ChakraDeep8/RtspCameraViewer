@@ -121,7 +121,7 @@ namespace RtspCameraViewer.Views
             PopulatePreview(found);
             if (found.Count == 0)
             {
-                ShowError($"No rtsp:// addresses found in {Path.GetFileName(path)}.");
+                ShowError($"No supported video links found in {Path.GetFileName(path)}.");
             }
         }
 

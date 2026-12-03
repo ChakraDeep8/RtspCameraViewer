@@ -58,13 +58,13 @@ namespace RtspCameraViewer.Views
 
             if (string.IsNullOrWhiteSpace(url))
             {
-                ShowError("Please enter an RTSP URL.");
+                ShowError("Enter a video link.");
                 return;
             }
 
-            if (!url.StartsWith("rtsp://", StringComparison.OrdinalIgnoreCase))
+            if (!VideoSource.IsSupportedUrl(url))
             {
-                ShowError("URL must start with rtsp://");
+                ShowError("Enter an RTSP link or a public YouTube video link.");
                 return;
             }
 

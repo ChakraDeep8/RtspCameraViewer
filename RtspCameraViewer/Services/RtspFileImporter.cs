@@ -9,7 +9,7 @@ using ClosedXML.Excel;
 
 namespace RtspCameraViewer.Services
 {
-    /// <summary>One RTSP URL found in a file, with the best name that could be inferred for it.</summary>
+    /// <summary>One supported video URL found in a file or pasted text.</summary>
     public class DiscoveredCamera
     {
         public string Name { get; set; } = "Camera";
@@ -21,12 +21,12 @@ namespace RtspCameraViewer.Services
     }
 
     /// <summary>
-    /// Pulls RTSP URLs out of whatever file the user has to hand — a .env, a plain text or
+    /// Pulls RTSP and YouTube URLs out of whatever file the user has to hand — a .env, a plain text or
     /// config file, a CSV, or a spreadsheet.
     ///
     /// The design assumption is that these files are written for humans and DVR installers, not
     /// for this app, so there is no schema to rely on: the URL itself is the only thing that can
-    /// be recognised reliably. Everything around it is treated as a hint for the camera's name.
+    /// be recognised reliably. Everything around it is treated as a hint for the video's name.
     /// </summary>
     public static class RtspFileImporter
     {
@@ -36,7 +36,7 @@ namespace RtspCameraViewer.Services
         /// strings (?channel=1&amp;subtype=0) and percent-escaped credentials survive intact.
         /// </summary>
         private static readonly Regex UrlPattern =
-            new(@"rtsps?://[^\s,;""'<>]+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+            new(@"(?:rtsps?|https?)://[^\s,;""'<>]+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         private static readonly string[] TextExtensions =
             { ".env", ".txt", ".csv", ".tsv", ".ini", ".conf", ".cfg", ".log", ".json", ".yaml", ".yml", ".xml", ".md" };
@@ -59,7 +59,7 @@ namespace RtspCameraViewer.Services
             return DistinctUrls(found);
         }
 
-        /// <summary>Finds every RTSP URL in pasted text, using the same naming rules as text files.</summary>
+        /// <summary>Finds RTSP and YouTube video URLs in pasted text.</summary>
         public static List<DiscoveredCamera> ReadPastedText(string text) =>
             DistinctUrls(ReadTextLines((text ?? "").Split(new[] { "\r\n", "\n", "\r" }, StringSplitOptions.None)));
 
@@ -231,13 +231,12 @@ namespace RtspCameraViewer.Services
         // Shared
         // =====================================================================
 
-        /// <summary>Validates and tidies a matched URL, returning null if it isn't usable.</summary>
+        /// <summary>Validates and tidies a matched URL, returning null if it isn't supported.</summary>
         private static string? CleanUrl(string raw)
         {
             var url = raw.Trim().TrimEnd('.', ',', ';', ')', ']', '}', '"', '\'');
             if (url.Length < "rtsp://x".Length) return null;
-            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return null;
-            return string.IsNullOrEmpty(uri.Host) ? null : url;
+            return VideoSource.IsSupportedUrl(url) ? url : null;
         }
 
         /// <summary>
@@ -249,6 +248,8 @@ namespace RtspCameraViewer.Services
             try
             {
                 var uri = new Uri(url);
+                if (VideoSource.GetYouTubeVideoId(url) is { } videoId)
+                    return $"YouTube {videoId}";
                 var channel = Regex.Match(uri.Query, @"channel=(\d+)", RegexOptions.IgnoreCase);
                 if (channel.Success) return $"{uri.Host} ch{channel.Groups[1].Value}";
 

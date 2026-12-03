@@ -70,6 +70,8 @@ namespace RtspCameraViewer.Controls
         private MediaPlayer? _mediaPlayer;
         private readonly DispatcherTimer _reconnectTimer;
         private bool _disposed;
+        private CancellationTokenSource? _youtubeResolution;
+        private int _playbackGeneration;
 
         /// <summary>True while this tile is meant to be streaming. False once StopPlayback is
         /// called, until StartPlayback brings it back.</summary>
@@ -144,6 +146,16 @@ namespace RtspCameraViewer.Controls
         public void StartPlayback(string connectingLabel = "connecting…")
         {
             if (_disposed) return;
+            var generation = ++_playbackGeneration;
+            CancelYouTubeResolution();
+            _reconnectTimer.Interval = VideoSource.IsYouTubeUrl(Camera.Url)
+                ? TimeSpan.FromSeconds(30) : ReconnectDelay;
+            StartPlaybackCore(Camera.GetPlaybackUrl(), generation, resolveYouTube: true, connectingLabel);
+        }
+
+        private void StartPlaybackCore(string url, int generation, bool resolveYouTube, string connectingLabel)
+        {
+            if (_disposed || (!IsRunning && !resolveYouTube) || generation != _playbackGeneration) return;
             IsRunning = true;
             _frameSeen = false;
             SetStatus(CameraStatus.Connecting, connectingLabel);
@@ -152,10 +164,17 @@ namespace RtspCameraViewer.Controls
             {
                 DisposeMediaPlayer();
 
-                var url = Camera.GetPlaybackUrl();
                 if (string.IsNullOrWhiteSpace(url))
                 {
                     SetStatus(CameraStatus.Error, "no URL");
+                    return;
+                }
+
+                if (resolveYouTube && VideoSource.IsYouTubeUrl(url))
+                {
+                    var resolution = new CancellationTokenSource();
+                    _youtubeResolution = resolution;
+                    _ = ResolveYouTubeAndPlayAsync(url, generation, resolution);
                     return;
                 }
 
@@ -216,6 +235,36 @@ namespace RtspCameraViewer.Controls
                 System.Diagnostics.Debug.WriteLine($"Camera '{Camera.Name}' failed to start: {ex.Message}");
                 ScheduleReconnect();
             }
+        }
+
+        private async Task ResolveYouTubeAndPlayAsync(string videoUrl, int generation, CancellationTokenSource resolution)
+        {
+            try
+            {
+                var streamUrl = await YouTubeResolver.ResolveAsync(videoUrl, resolution.Token);
+                if (_disposed || !IsRunning || generation != _playbackGeneration) return;
+                StartPlaybackCore(streamUrl, generation, resolveYouTube: false, "connecting…");
+            }
+            catch (OperationCanceledException) { /* playback was stopped or replaced */ }
+            catch (Exception ex)
+            {
+                if (_disposed || !IsRunning || generation != _playbackGeneration) return;
+                System.Diagnostics.Debug.WriteLine($"YouTube playback failed: {ex.Message}");
+                SetStatus(CameraStatus.Error, "reconnecting…");
+                ScheduleReconnect();
+            }
+            finally
+            {
+                if (ReferenceEquals(_youtubeResolution, resolution)) _youtubeResolution = null;
+                resolution.Dispose();
+            }
+        }
+
+        private void CancelYouTubeResolution()
+        {
+            var resolution = _youtubeResolution;
+            _youtubeResolution = null;
+            resolution?.Cancel();
         }
 
         private void OnPlayerPlaying(object? sender, EventArgs e) =>
@@ -304,6 +353,8 @@ namespace RtspCameraViewer.Controls
         public void StopPlayback(string label = "stopped")
         {
             if (!IsRunning) return;
+            ++_playbackGeneration;
+            CancelYouTubeResolution();
             IsRunning = false;
             _reconnectTimer.Stop();
             StopAspectProbe();
@@ -677,6 +728,8 @@ namespace RtspCameraViewer.Controls
         public void Dispose()
         {
             _disposed = true;
+            ++_playbackGeneration;
+            CancelYouTubeResolution();
             HideAllArrows(immediate: true);
             SourcePopup.IsOpen = false;
             IsRunning = false;

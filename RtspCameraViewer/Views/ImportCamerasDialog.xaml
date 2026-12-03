@@ -23,7 +23,7 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,12">
-            <TextBlock Text="Paste RTSP links" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,4"/>
+            <TextBlock Text="Paste RTSP or YouTube links" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,4"/>
             <TextBox x:Name="PastedTextBox" Style="{StaticResource InputBox}" Height="110"
                      AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
                      VerticalScrollBarVisibility="Auto" TextChanged="PastedTextBox_TextChanged"/>

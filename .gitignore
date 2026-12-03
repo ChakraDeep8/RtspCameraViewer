@@ -5,6 +5,7 @@ publish/
 .vs/
 *.zip
 dist/
+installer/tools-cache/
 
 # Local camera seed: real RTSP URLs, DVR addresses and embedded credentials.
 # Never commit — this repository is public.
