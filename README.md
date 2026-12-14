@@ -31,8 +31,9 @@ yt-dlp and Deno are bundled; the machine needs none of them installed.
 Upgrading keeps everything: cameras, classes, window layouts, picture adjustments. Uninstalling
 leaves your camera list alone.
 
-**New in v1.5.0:** Add public YouTube videos alongside RTSP feeds, including Watch, Shorts, live,
-and short links. Import can find both kinds of links in pasted text or files.
+**New in v1.6.0:** Record any number of cameras at once — until you stop, or for a set length.
+Each camera gets its own MP4, copied straight from the stream at full quality, and recording
+carries on while you switch classes or rearrange the grid.
 
 ---
 
