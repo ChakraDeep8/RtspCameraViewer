@@ -50,6 +50,8 @@ namespace RtspCameraViewer
             _layouts = ViewLayoutStore.Load();
             BuildPresetPanel();
             BuildAdjustPanel();
+            // Before the first layout: each tile asks the recorder whether its camera is recording.
+            InitRecording();
             // Tiles are created by RefreshLayout, for the cameras actually on screen. Creating
             // all of them up front left tiles alive outside the visual tree, which is exactly
             // what leaks video windows (see the pruning in RefreshLayout).
@@ -112,6 +114,8 @@ namespace RtspCameraViewer
             tile.RemoveRequested += Tile_RemoveRequested;
             tile.MoveRequested += Tile_MoveRequested;
             tile.SourceChangeRequested += Tile_SourceChangeRequested;
+            tile.RecordToggleRequested += Tile_RecordToggleRequested;
+            tile.ShowRecording(_recorder.Get(camera.Id), LengthHint);
             // The first stream to report its real dimensions re-shapes the grid around them.
             tile.VideoAspectKnown += UpdateGridShape;
             _tiles[camera.Id] = tile;
@@ -1014,6 +1018,10 @@ namespace RtspCameraViewer
 
             CameraStore.Save(_cameras);
 
+            // A camera removed in Settings stops recording with it.
+            foreach (var recording in _recorder.Active.ToList())
+                if (_cameras.All(c => c.Id != recording.Camera.Id)) _recorder.Stop(recording.Camera.Id);
+
             // Streams have to come back up against the new URLs, and a renamed class has to be
             // re-selected under its new name or the filter would silently fall back to "all".
             foreach (var tile in _tiles.Values) tile.StopPlayback();
@@ -1032,6 +1040,7 @@ namespace RtspCameraViewer
             if (_fullscreenTile == tile)
                 ExitFullscreen();
 
+            _recorder.Stop(tile.Camera.Id);
             tile.Dispose();
             _tiles.Remove(tile.Camera.Id);
             _cameras.RemoveAll(c => c.Id == tile.Camera.Id);
@@ -1163,6 +1172,7 @@ namespace RtspCameraViewer
         {
             foreach (var tile in _tiles.Values)
                 tile.Dispose();
+            _recorder.Dispose();
             _vlcPool.Dispose();
             base.OnClosed(e);
         }

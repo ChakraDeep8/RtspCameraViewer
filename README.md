@@ -77,6 +77,16 @@ between classes, rename it, or remove it — all from one list.
 - **Expand** one camera to fill the grid (⤢ button or double-click the name bar). `Esc` to go back.
 - Opens **maximized**; `F11` for true full screen.
 
+### Recording
+- **Record several cameras at once**, each to its own MP4 — from the **● Record** panel in the
+  title bar (tick cameras, pick a length, start) or the record button on any tile.
+- **Length:** until you stop it, **2 min**, **5 min** or a **custom** number of minutes. The timer
+  stops each recording on its own.
+- Recordings **carry on** while you switch classes, change windows or swap cameras around.
+- Every recording camera shows a red **REC** clock on its tile; click it to stop.
+- If a stream drops mid-recording, the file so far is closed cleanly and a **part 2** file starts
+  when the camera comes back.
+
 ### Picture
 - **Presets:** None, Grayscale, Black & White, Warm, Cool, Bright, Invert, Blur, Denoise, Edges,
   Sepia, Vintage, Posterize, Sharpen, Cartoon, Pencil Sketch, Film Grain.
@@ -140,6 +150,30 @@ untick any you do not want, and choose a class before adding the cameras.
 
 ---
 
+## Recording
+
+Click **● Record** in the title bar:
+
+1. **Tick the cameras** to record — it starts with the ones on screen; *All* and *None* are there too.
+2. **Pick a length** — *Until I stop*, *2 min*, *5 min*, or *Custom* and type the minutes.
+3. **Start recording.** Each camera gets its own file, all recording at the same time.
+
+To record a single camera, hover its tile and press the record button; it uses the length last
+chosen in the panel (its tooltip says which). Stop one camera from its red **REC** badge, or all of
+them with **Stop all** in the panel.
+
+Files are saved to `Videos\RtspCameraViewer\<date>\<camera> <date> <time>.mp4` — change the folder
+with **Change…**, open it with **Open**. Closing the app while recording asks first, then finishes
+every file before exiting.
+
+> [!NOTE]
+> Recordings are the camera's own stream copied straight into the file — full quality, very little
+> CPU, but **one extra connection per recorded camera** to the DVR. They hold **video only**, and the
+> picture filters are not burnt in. H.265 cameras produce H.265 files: VLC plays them anywhere;
+> the Windows player needs the HEVC extension.
+
+---
+
 ## How it hangs together
 
 ```mermaid
@@ -165,6 +199,7 @@ per view, so a class and All Classes keep their own arrangement.
 |:--|:--|
 | `%AppData%\RtspCameraViewer\cameras.json` | Cameras, classes, stream quality, display shape, picture settings |
 | `%AppData%\RtspCameraViewer\layouts.json` | Window count and camera-per-window, per view |
+| `%AppData%\RtspCameraViewer\recording.json` | Recordings folder and the last recording length |
 | `cameras.seed.json` *(beside the .exe, optional)* | A starting camera list for a **fresh** install — see below |
 
 <details>
@@ -312,6 +347,21 @@ for a second. The UI says which is which rather than hiding the difference.
 Vignette, Solarize and Emboss are absent on purpose: LibVLC 3 ships no module that does them, and
 pointing those buttons at something approximate would be a control that quietly does the wrong
 thing.
+
+</details>
+
+<details>
+<summary><b>How recording works</b></summary>
+
+Each recording opens **its own** connection to the camera and copies the stream into an MP4 with
+LibVLC's `std` stream output — no decoding, no re-encoding. It does not tap the tile's player, so a
+recording survives that tile being swapped out, its class leaving the screen, or a filter change
+restarting the picture, and stopping one never blinks the live view.
+
+Audio is left out because MP4 cannot carry the G.711 audio most DVRs send, and asking VLC to put
+it there fails the recording outright. An MP4 is only playable once its index is written at the
+end, which is why files are closed properly on Stop, on a timer, on a dropped stream (before the
+"part 2" file starts) and before the app exits.
 
 </details>
 

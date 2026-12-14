@@ -49,6 +49,9 @@ namespace RtspCameraViewer.Controls
         /// <summary>Raised when one of the edge arrows is clicked.</summary>
         public event Action<CameraTile, MoveDirection>? MoveRequested;
 
+        /// <summary>Raised when the tile's record button (or its REC badge) is clicked.</summary>
+        public event Action<CameraTile>? RecordToggleRequested;
+
         /// <summary>Raised when the user picks a different camera to show in this window.</summary>
         public event Action<CameraTile, Camera>? SourceChangeRequested;
 
@@ -694,6 +697,43 @@ namespace RtspCameraViewer.Controls
             RaiseEvent(new RoutedEventArgs(FullscreenRequestedEvent, this));
 
         private void ReconnectButton_Click(object sender, RoutedEventArgs e) => StartPlayback();
+
+        private void RecordButton_Click(object sender, RoutedEventArgs e) => RecordToggleRequested?.Invoke(this);
+
+        private void RecBadge_Click(object sender, MouseButtonEventArgs e)
+        {
+            e.Handled = true; // not the start of a double-click-to-expand
+            RecordToggleRequested?.Invoke(this);
+        }
+
+        /// <summary>
+        /// Shows whether this camera is being recorded. The recording itself lives in
+        /// RecordingManager, not here, so it carries on when this tile is torn down; the host
+        /// calls this whenever a recording changes and once a second for the clock.
+        /// </summary>
+        public void ShowRecording(Recording? recording, string startHint)
+        {
+            if (recording == null)
+            {
+                RecBadge.Visibility = Visibility.Collapsed;
+                RecordButton.Content = "\uE7C8";
+                RecordButton.Foreground = (Brush)FindResource("TextPrimary");
+                RecordButton.ToolTip = $"Start recording — {startHint}";
+                return;
+            }
+
+            RecBadge.Visibility = Visibility.Visible;
+            RecDot.Opacity = recording.State == RecordingState.Recording ? 1 : 0.4;
+            RecText.Text = recording.State switch
+            {
+                RecordingState.Recording => $"REC {recording.Clock}",
+                RecordingState.Starting => "REC starting…",
+                _ => $"REC reconnecting… {recording.Clock}"
+            };
+            RecordButton.Content = "\uE71A"; // Stop
+            RecordButton.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x99, 0xA4));
+            RecordButton.ToolTip = "Stop recording";
+        }
 
         private void RemoveButton_Click(object sender, RoutedEventArgs e) =>
             RaiseEvent(new RoutedEventArgs(RemoveRequestedEvent, this));

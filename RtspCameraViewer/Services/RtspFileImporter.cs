@@ -157,6 +157,9 @@ namespace RtspCameraViewer.Services
 
             // A label written inline before the URL: "Gate camera - rtsp://...", "Lobby: rtsp://..."
             var inline = beforeUrl.Trim().TrimEnd('-', ':', '|', '\t', ' ').Trim().Trim('"', '\'');
+            // A numbered list ("1. Lobby Inside: rtsp://...", "2) Gate: ...") - the number is the
+            // list's, not part of the camera's name.
+            inline = Regex.Replace(inline, @"^\d{1,3}[.)]\s+", "");
             if (inline.Length > 0 && inline.Length <= 60 && !inline.Contains(',') && !inline.Contains('\t'))
                 return Prettify(inline);
 
